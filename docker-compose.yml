@@ -134,11 +134,61 @@ services:
       - photos_db:/backup/photos-db:ro
       - ./photos:/backup/photos:ro
       - ./backups/local:/archive
+      - db_dumps:/backup/db-dumps:ro
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    restart: unless-stopped
+    networks:
+      - backend
+    environment:
+      POSTGRES_DB: watchlist
+      POSTGRES_USER: watchlist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - db_dumps:/dumps
+    labels:
+      - "docker-volume-backup.archive-pre=/bin/sh -c 'pg_dump -U watchlist -d watchlist > /dumps/watchlist.sql'"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watchlist -d watchlist"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  watchlist:
+    build: ./watchlist-app
+    image: watchlist:1.0.0
+    container_name: watchlist
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - proxy
+      - backend
+    environment:
+      DB_HOST: postgres
+      DB_USER: watchlist
+      DB_NAME: watchlist
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.watchlist.rule=Host(`watchlist.devopsliamhitimana.xyz`)"
+      - "traefik.http.routers.watchlist.entrypoints=websecure"
+      - "traefik.http.routers.watchlist.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.watchlist.middlewares=authelia@docker"
+      - "traefik.http.services.watchlist.loadbalancer.server.port=3000"
 
 networks:
   proxy:
     name: proxy
     driver: bridge
+  backend:
+    name: backend
+    driver: bridge
+    internal: true
 
 volumes:
   traefik_data:
@@ -146,3 +196,5 @@ volumes:
   photos_db:
   photos_cache:
   notes_data:
+  postgres_data:
+  db_dumps:
