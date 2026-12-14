@@ -122,6 +122,19 @@ services:
       - "traefik.http.routers.notes.middlewares=authelia@docker"
       - "traefik.http.services.notes.loadbalancer.server.port=5230"
 
+  backup:
+    image: offen/docker-volume-backup:v2
+    container_name: backup
+    restart: unless-stopped
+    env_file: ./backup/backup.env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - habits_data:/backup/habits:ro
+      - notes_data:/backup/notes:ro
+      - photos_db:/backup/photos-db:ro
+      - ./photos:/backup/photos:ro
+      - ./backups/local:/archive
+
 networks:
   proxy:
     name: proxy
