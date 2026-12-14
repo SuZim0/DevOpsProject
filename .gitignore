@@ -1,0 +1,6 @@
+.env
+traefik/acme.json
+authelia/secrets/
+authelia/db.sqlite3
+authelia/notification.txt
+backup/backup.env
