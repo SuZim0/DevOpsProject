@@ -2,10 +2,103 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mijn self-hosted setup</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <h1>Mijn self-hosted setup</h1>
-  <p>Coming soon!!</p>
+
+  <p>Alles draait in Docker op één VPS die ik zelf beheer (Hetzner, Ubuntu 24.04). Er staan 10 containers, waarvan 5 publiek bereikbaar via HTTPS onder devopsliamhitimana.xyz. Enkel poort 22 (SSH), 80 en 443 staan open in de firewall.</p>
+
+  <h2>Diensten en waarom ze er zijn</h2>
+
+  <table>
+    <tr>
+      <th>Dienst</th>
+      <th>Adres</th>
+      <th>Waarom</th>
+    </tr>
+    <tr>
+      <td>Traefik</td>
+      <td>-</td>
+      <td>Reverse proxy. Enige ingang van buitenaf, vraagt zelf Let's Encrypt-certificaten aan en stuurt verkeer door op basis van het subdomein.</td>
+    </tr>
+    <tr>
+      <td>Authelia</td>
+      <td>auth.devopsliamhitimana.xyz</td>
+      <td>Loginlaag met single sign-on. Eén keer inloggen geeft toegang tot alle subdomeinen.</td>
+    </tr>
+    <tr>
+      <td>Info-pagina (nginx)</td>
+      <td>info.devopsliamhitimana.xyz</td>
+      <td>Deze pagina. Legt de setup uit.</td>
+    </tr>
+    <tr>
+      <td>Watchlist (eigen app)</td>
+      <td>watchlist.devopsliamhitimana.xyz</td>
+      <td>Zelf geschreven Node/Express-app om films, series, boeken en games bij te houden die ik nog wil bekijken.</td>
+    </tr>
+    <tr>
+      <td>PostgreSQL</td>
+      <td>niet publiek</td>
+      <td>Database van de Watchlist. Zit enkel op een intern netwerk.</td>
+    </tr>
+    <tr>
+      <td>Beaver Habit Tracker</td>
+      <td>habits.devopsliamhitimana.xyz</td>
+      <td>Om dagelijkse gewoontes bij te houden.</td>
+    </tr>
+    <tr>
+      <td>Photoview</td>
+      <td>photos.devopsliamhitimana.xyz</td>
+      <td>Fotogalerij voor mijn foto's. Lichter dan Immich, past op een kleine VPS.</td>
+    </tr>
+    <tr>
+      <td>Memos</td>
+      <td>notes.devopsliamhitimana.xyz</td>
+      <td>Notities voor de lessen en losse ideeën.</td>
+    </tr>
+    <tr>
+      <td>Backup (docker-volume-backup)</td>
+      <td>niet publiek</td>
+      <td>Maakt elke nacht een versleutelde back-up.</td>
+    </tr>
+  </table>
+
+  <h2>Hoe verkeer en login werken</h2>
+
+  <p>De browser praat enkel met Traefik op poort 443 Traefik vraagt via ForwardAuth aan Authelia of de gebruiker ingelogd is. Zo niet, dan volgt een redirect naar auth.devopsliamhitimana.xyz. Na het inloggen zet Authelia een sessiecookie voor het hele domein, zodat alle subdomeinen die cookie accepteren (single sign-on). Authelia voegt ook een Remote-User-header toe die de Watchlist gebruikt om te weten wie je bent, zonder eigen logincode.</p>
+
+  <p>Er zijn twee Docker-netwerken. proxy bevat Traefik en alle publieke diensten. backend is internal en bevat enkel de Watchlist en PostgreSQL. De database heeft geen gepubliceerde poort en geen route naar buiten.</p>
+
+  <h2>Back-upstrategie</h2>
+
+  <ul>
+    <li>Wat: een pg_dump van de Watchlist-database plus de volumes van habits, notes, photos en de Photoview-database.</li>
+    <li>Wanneer: elke nacht om 3u s'nachts.</li>
+    <li>Waar: een lokale kopie op de VPS en een kopie in een privé Backblaze B2-bucket.</li>
+    <li>Beveiliging: de archieven worden met GPG versleuteld voor ze de server verlaten.</li>
+    <li>Bewaring: 7 dagen, daarna wordt automatisch opgeruimd.</li>
+    <li>Restore: getest. Ik heb de items-tabel bewust verwijderd en teruggezet uit de back-up.</li>
+  </ul>
+
+  <h2>Hygiëne</h2>
+
+  <ul>
+    <li>Geheimen staan in .env- en secretbestanden die in .gitignore staan.</li>
+    <li>Alle images hebben een vaste versie, nooit latest.</li>
+    <li>De Watchlist draait als niet-root gebruiker.</li>
+    <li>Alles staat in Git en de volledige stack start met docker compose up -d.</li>
+  </ul>
+
+  <h2>Bekende beperkingen</h2>
+
+  <ul>
+    <li>Authelia schrijft meldingen (zoals wachtwoordreset) naar een bestand in plaats van mail te sturen.</li>
+    <li>Deployen gebeurt met git pull en docker compose up -d zonder CI/CD-pipeline.</li>
+    <li>Er is één gebruiker dus geen overbodige rechten.</li>
+  </ul>
 </body>
 </html>
+
