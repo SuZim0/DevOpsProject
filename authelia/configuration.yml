@@ -27,9 +27,9 @@ session:
   expiration: 1h
   inactivity: 5m
   cookies:
-    - domain: "Devopsliamhitimana.xyz"
-      authelia_url: "https://auth.Devopsliamhitimana.xyz"
-      default_redirection_url: "https://info.Devopsliamhitimana.xyz"
+    - domain: "devopsliamhitimana.xyz"
+      authelia_url: "https://auth.devopsliamhitimana.xyz"
+      default_redirection_url: "https://info.devopsliamhitimana.xyz"
 
 regulation:
   max_retries: 5
