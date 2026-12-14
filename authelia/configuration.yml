@@ -1,0 +1,45 @@
+theme: dark
+
+server:
+  address: tcp://0.0.0.0:9091
+
+log:
+  level: info
+
+totp:
+  issuer: authelia
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: "auth.Devopsliamhitimana.xyz"
+      policy: bypass
+    - domain: "*.Devopsliamhitimana.xyz"
+      policy: one_factor
+
+session:
+  name: authelia_session
+  same_site: lax
+  expiration: 1h
+  inactivity: 5m
+  cookies:
+    - domain: "Devopsliamhitimana.xyz"
+      authelia_url: "https://auth.Devopsliamhitimana.xyz"
+      default_redirection_url: "https://info.Devopsliamhitimana.xyz"
+
+regulation:
+  max_retries: 5
+  find_time: 2m
+  ban_time: 5m
+
+storage:
+  local:
+    path: /config/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /config/notification.txt
