@@ -46,6 +46,82 @@ services:
       - "traefik.http.middlewares.authelia.forwardauth.trustforwardheader=true"
       - "traefik.http.middlewares.authelia.forwardauth.authresponseheaders=Remote-User,Remote-Groups,Remote-Email,Remote-Name"
 
+  info:
+    image: nginx:1.27-alpine
+    container_name: info
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ./static-page:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.info.rule=Host(`info.devopsliamhitimana.xyz`)"
+      - "traefik.http.routers.info.entrypoints=websecure"
+      - "traefik.http.routers.info.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.info.middlewares=authelia@docker"
+
+  habits:
+    image: daya0576/beaverhabits:0.10.0
+    container_name: habits
+    restart: unless-stopped
+    networks:
+      - proxy
+    environment:
+      HABITS_STORAGE: USER_DISK
+    volumes:
+      - habits_data:/app/.user
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.habits.rule=Host(`habits.devopsliamhitimana.xyz`)"
+      - "traefik.http.routers.habits.entrypoints=websecure"
+      - "traefik.http.routers.habits.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.habits.middlewares=authelia@docker"
+      - "traefik.http.services.habits.loadbalancer.server.port=8080"
+
+  photos:
+    image: photoview/photoview:2.4.0
+    container_name: photos
+    restart: unless-stopped
+    networks:
+      - proxy
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+    environment:
+      PHOTOVIEW_DATABASE_DRIVER: sqlite
+      PHOTOVIEW_SQLITE_PATH: /home/photoview/database/photoview.db
+      PHOTOVIEW_MEDIA_CACHE: /home/photoview/media-cache
+      PHOTOVIEW_LISTEN_IP: 0.0.0.0
+      PHOTOVIEW_LISTEN_PORT: 80
+    volumes:
+      - photos_db:/home/photoview/database
+      - photos_cache:/home/photoview/media-cache
+      - ./photos:/photos:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.photos.rule=Host(`photos.devopsliamhitimana.xyz`)"
+      - "traefik.http.routers.photos.entrypoints=websecure"
+      - "traefik.http.routers.photos.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.photos.middlewares=authelia@docker"
+      - "traefik.http.services.photos.loadbalancer.server.port=80"
+
+  notes:
+    image: neosmemo/memos:26.11.3
+    container_name: notes
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - notes_data:/var/opt/memos
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.notes.rule=Host(`notes.devopsliamhitimana.xyz`)"
+      - "traefik.http.routers.notes.entrypoints=websecure"
+      - "traefik.http.routers.notes.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.notes.middlewares=authelia@docker"
+      - "traefik.http.services.notes.loadbalancer.server.port=5230"
+
 networks:
   proxy:
     name: proxy
@@ -53,3 +129,7 @@ networks:
 
 volumes:
   traefik_data:
+  habits_data:
+  photos_db:
+  photos_cache:
+  notes_data:
